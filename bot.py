@@ -3,6 +3,7 @@ import os
 import json
 import asyncio
 from datetime import datetime, timedelta, time
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
@@ -14,8 +15,10 @@ from telegram.ext import (
 )
 from dotenv import load_dotenv
 
+
 load_dotenv()
 
+VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(exist_ok=True)
@@ -742,7 +745,7 @@ def username(user):
     return f"@{user.username}" if user.username else ""
 
 def now():
-    return datetime.now()
+    return datetime.now(VN_TZ)
 
 def today_str():
     return now().strftime("%Y-%m-%d")
