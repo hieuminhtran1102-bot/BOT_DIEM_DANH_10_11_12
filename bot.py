@@ -3,6 +3,9 @@ import os
 import json
 import asyncio
 from datetime import datetime, timedelta, time
+from zoneinfo import ZoneInfo
+
+VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
@@ -14,7 +17,7 @@ from telegram.ext import (
 )
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -82,7 +85,7 @@ def username(user):
     return f"@{user.username}" if user.username else ""
 
 def now():
-    return datetime.now()
+    return datetime.now(VN_TZ)
 
 def today_str():
     return now().strftime("%Y-%m-%d")
@@ -90,7 +93,7 @@ def today_str():
 def fmt_dt(dt):
     return dt.strftime("%Y-%m-%d %H:%M:%S")
 
-def fmt_duration(seconds):
+def fmt_duration(seconds):  
     seconds = max(0, int(seconds))
     h, rem = divmod(seconds, 3600)
     m, s = divmod(rem, 60)
@@ -104,21 +107,24 @@ def fmt_duration(seconds):
 
 def shift_end_datetime(date_value, shift):
     d = datetime.strptime(date_value, "%Y-%m-%d").date()
-    return datetime.combine(d, shift["end"])
+    return datetime.combine(d, shift["end"], tzinfo=VN_TZ)
 
 def shift_start_datetime(date_value, shift):
     d = datetime.strptime(date_value, "%Y-%m-%d").date()
-    return datetime.combine(d, shift["start"])
-
+    return datetime.combine(d, shift["start"], tzinfo=VN_TZ)
 def result_for_shift(started_at, ended_at, shift):
     """So sánh giờ thực tế với giờ quy định của ca."""
+    if started_at.tzinfo is None:
+        started_at = started_at.replace(tzinfo=VN_TZ)
+    if ended_at.tzinfo is None:
+        ended_at = ended_at.replace(tzinfo=VN_TZ)
+
     planned_start = shift_start_datetime(started_at.strftime("%Y-%m-%d"), shift)
     planned_end = shift_end_datetime(started_at.strftime("%Y-%m-%d"), shift)
 
     late_seconds = max(0, int((started_at - planned_start).total_seconds()))
     early_seconds = max(0, int((planned_end - ended_at).total_seconds()))
     overtime_seconds = max(0, int((ended_at - planned_end).total_seconds()))
-
     # Nếu vừa đi trễ vừa về sớm, ưu tiên hiển thị cả hai.
     if late_seconds and early_seconds:
         return (
