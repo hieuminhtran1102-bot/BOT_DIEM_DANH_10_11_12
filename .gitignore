@@ -1,0 +1,10 @@
+
+.env
+__pycache__/
+*.pyc
+data/state.json
+data/attendance.json
+data/activities.json
+data/employees.json
+data/*.xlsx
+.vscode/
