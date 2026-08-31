@@ -85,7 +85,7 @@ def username(user):
     return f"@{user.username}" if user.username else ""
 
 def now():
-    return datetime.now()
+    return datetime.now(VN_TZ)
 
 def today_str():
     return now().strftime("%Y-%m-%d")
