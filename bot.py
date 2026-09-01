@@ -3,6 +3,9 @@ import os
 import json
 import asyncio
 from datetime import datetime, timedelta, time
+from zoneinfo import ZoneInfo
+
+VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
@@ -82,7 +85,18 @@ def username(user):
     return f"@{user.username}" if user.username else ""
 
 def now():
-    return datetime.now()
+    # Luôn lấy thời gian Việt Nam (UTC+7), kể cả khi chạy trên Railway.
+    return datetime.now(VN_TZ)
+
+def parse_vn_datetime(value):
+    # Dữ liệu cũ không có timezone được hiểu là giờ Việt Nam.
+    if isinstance(value, datetime):
+        dt = value
+    else:
+        dt = datetime.strptime(str(value), "%Y-%m-%d %H:%M:%S")
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=VN_TZ)
+    return dt.astimezone(VN_TZ)
 
 def today_str():
     return now().strftime("%Y-%m-%d")
@@ -104,11 +118,11 @@ def fmt_duration(seconds):
 
 def shift_end_datetime(date_value, shift):
     d = datetime.strptime(date_value, "%Y-%m-%d").date()
-    return datetime.combine(d, shift["end"])
+    return datetime.combine(d, shift["end"], tzinfo=VN_TZ)
 
 def shift_start_datetime(date_value, shift):
     d = datetime.strptime(date_value, "%Y-%m-%d").date()
-    return datetime.combine(d, shift["start"])
+    return datetime.combine(d, shift["start"], tzinfo=VN_TZ)
 
 def result_for_shift(started_at, ended_at, shift):
     """So sánh giờ thực tế với giờ quy định của ca."""
@@ -299,7 +313,7 @@ async def end_shift(update: Update):
 
     ended = now()
     shift = next(v for v in SHIFT_DEFS.values() if v["name"] == active["shift"])
-    started = datetime.strptime(active["start"], "%Y-%m-%d %H:%M:%S")
+    started = parse_vn_datetime(active["start"])
     result = result_for_shift(started, ended, shift)
 
     append_json(ATTENDANCE_FILE, {
@@ -423,7 +437,7 @@ async def activity_end(update: Update, uid: int, state):
 
     user = update.effective_user
     ended = now()
-    started = datetime.strptime(active["start"], "%Y-%m-%d %H:%M:%S")
+    started = parse_vn_datetime(active["start"])
     seconds = max(0, int((ended - started).total_seconds()))
     limit = int(active["limit_seconds"])
 
